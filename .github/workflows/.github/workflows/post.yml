@@ -1,0 +1,16 @@
+name: Auto Post to FB Page
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 3 * * *'
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post to Facebook Page
+        run: |
+          curl -X POST "https://graph.facebook.com/v27.0/${{ secrets.FB_PAGE_ID }}/feed" \
+          -d "message=হ্যালো! এটা আমার অটো বট থেকে টেস্ট পোস্ট। 🤖❤️ - আরিন্ধী দে" \
+          -d "access_token=${{ secrets.FB_PAGE_ACCESS_TOKEN }}"

@@ -1,0 +1,47 @@
+name: hourly-news
+
+on:
+  schedule:
+    # প্রতি ঘণ্টায় (ঢাকা সকাল ৬টা থেকে রাত ১১টা = UTC ২৪:০০ থেকে ১৭:৫৯)
+    - cron: '0 0-17,23 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'পোস্ট না করে শুধু দেখো'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: news
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - name: খবর বেছে পোস্ট
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '0' }}
+        run: python news.py
+      - name: ইতিহাস সেভ
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add news_history.json || true
+          git diff --cached --quiet || (git commit -m "news history" && git pull --rebase || true; git push)
